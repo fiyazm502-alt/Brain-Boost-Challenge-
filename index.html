@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10172a">
+<title>Brain Boost — Daily Challenge</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{--bg:#0d1324;--panel:#17213a;--panel2:#202d4c;--text:#f4f7ff;--muted:#aab6d2;--a:#7c9cff;--b:#42dfbd;--gold:#ffd166}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 20% 0%,#263963 0,#0d1324 48%);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh}
+main{max-width:620px;margin:auto;padding:22px 16px 40px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px}.brand{font-weight:900;font-size:24px;letter-spacing:.4px}.brand span{color:var(--b)}.pill{background:#253456;border:1px solid #3a4d77;border-radius:999px;padding:8px 12px;color:var(--gold);font-weight:700}
+.hero{margin:24px 0 18px;padding:22px;border-radius:24px;background:linear-gradient(135deg,#273d72,#202c4c 65%,#164d57);box-shadow:0 18px 50px #0005}.hero h1{font-size:30px;line-height:1.05;margin:0 0 10px}.hero p{color:#d4def7;margin:0;line-height:1.5}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0}.stat,.card{background:#17213a;border:1px solid #2c3b60;border-radius:18px;padding:14px}.stat small{display:block;color:var(--muted);font-size:12px}.stat strong{font-size:22px}.section{font-size:18px;margin:22px 2px 10px}.games{display:grid;gap:12px}.game{display:flex;align-items:center;gap:14px;text-align:left;width:100%;border:1px solid #33456f;background:linear-gradient(120deg,#1b2948,#17213a);color:var(--text);padding:16px;border-radius:18px;cursor:pointer}.game:active,button:active{transform:scale(.985)}.emoji{font-size:30px;width:48px;text-align:center}.game b{display:block;font-size:16px}.game small{color:var(--muted)}button{font:inherit}.primary{background:linear-gradient(90deg,#7c9cff,#42dfbd);color:#091327;border:0;border-radius:14px;padding:13px 18px;font-weight:900;cursor:pointer}.secondary{background:#263657;color:var(--text);border:1px solid #40547e;border-radius:14px;padding:12px 16px;cursor:pointer}.screen{display:none}.screen.active{display:block}.back{background:transparent;color:var(--muted);border:0;padding:8px 0;cursor:pointer}.playbox{margin-top:16px;background:#17213a;border:1px solid #34466e;border-radius:22px;padding:20px;text-align:center;min-height:300px}.playbox h2{margin:4px 0 8px}.hint{color:var(--muted);font-size:14px}.big{font-size:44px;font-weight:900;margin:22px 0}.choices{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:18px}.choice{background:#27395e;color:white;border:1px solid #4a6090;border-radius:14px;padding:16px;font-size:22px;font-weight:800;cursor:pointer}.choice.correct{background:#155d53}.choice.wrong{background:#713b4b}.answer{width:100%;background:#263657;color:white;border:1px solid #435a89;border-radius:14px;padding:14px;font-size:20px;text-align:center;margin:10px 0}.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px}.note{font-size:12px;color:var(--muted);text-align:center;margin-top:24px;line-height:1.5}
+@media(min-width:520px){.games{grid-template-columns:1fr 1fr}.game:last-child{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><div class="brand">🧠 BRAIN <span>BOOST</span></div><div class="pill">⭐ <span id="topScore">0</span> pts</div></div>
+  <section id="home" class="screen active">
+    <div class="hero"><h1>Give your brain<br>a daily boost.</h1><p>Three quick mini-games. Play for a few minutes, beat your best score, and build a daily habit.</p></div>
+    <div class="stats">
+      <div class="stat"><small>BEST SCORE</small><strong id="best">0</strong></div>
+      <div class="stat"><small>GAMES PLAYED</small><strong id="played">0</strong></div>
+      <div class="stat"><small>DAILY STREAK</small><strong id="streak">0 🔥</strong></div>
+    </div>
+    <h2 class="section">Choose your challenge</h2>
+    <div class="games">
+      <button class="game" onclick="startMemory()"><span class="emoji">🎨</span><span><b>Memory Match</b><small>Remember the colour sequence</small></span></button>
+      <button class="game" onclick="startMath()"><span class="emoji">➕</span><span><b>Math Sprint</b><small>Solve quick number puzzles</small></span></button>
+      <button class="game" onclick="startFocus()"><span class="emoji">🎯</span><span><b>Focus Finder</b><small>Find the target as fast as you can</small></span></button>
+    </div>
+    <p class="note">Free to play • Works offline after first load • Your scores stay on this device</p>
+  </section>
+  <section id="play" class="screen">
+    <button class="back" onclick="goHome()">← Back to home</button>
+    <div class="playbox" id="playbox"></div>
+  </section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let score=0,round=0,mode="",sequence=[],playerSeq=[],target=0,answer=0,locked=false;
+const saved=()=>JSON.parse(localStorage.getItem("brainboost")||'{"best":0,"played":0,"streak":0,"day":""}');
+function update(){let s=saved();$("best").textContent=s.best;$("played").textContent=s.played;$("streak").textContent=s.streak+" 🔥";$("topScore").textContent=s.best}
+function save(points){let s=saved(),today=new Date().toDateString();s.best=Math.max(s.best,points);s.played++;if(s.day!==today){s.streak=s.day===new Date(Date.now()-86400000).toDateString()?s.streak+1:1;s.day=today}localStorage.setItem("brainboost",JSON.stringify(s));update()}
+function showPlay(title,sub){$("home").classList.remove("active");$("play").classList.add("active");$("playbox").innerHTML=`<h2>${title}</h2><p class="hint">${sub}</p>`}
+function goHome(){ $("play").classList.remove("active");$("home").classList.add("active");update()}
+function finish(){locked=true;save(score);$("playbox").innerHTML+=`<div class="big">🏆 ${score} pts</div><p>Challenge complete! Try again and beat your score.</p><div class="row"><button class="primary" onclick="restart()">Play again</button><button class="secondary" onclick="goHome()">Home</button></div>`}
+function restart(){if(mode==="memory")startMemory();if(mode==="math")startMath();if(mode==="focus")startFocus()}
+function startMemory(){mode="memory";score=0;round=0;sequence=[];playerSeq=[];locked=false;showPlay("🎨 Memory Match","Watch the colours, then repeat the sequence.");memoryNext()}
+const colors=[["🔴","#ef476f"],["🔵","#4285f4"],["🟢","#06d6a0"],["🟡","#ffd166"]];
+function memoryNext(){if(round>=5){finish();return}round++;playerSeq=[];sequence=Array.from({length:round+2},()=>Math.floor(Math.random()*4));$("playbox").innerHTML=`<h2>Round ${round}/5</h2><p class="hint">Memorise this sequence</p><div class="big" id="seq">${sequence.map(i=>colors[i][0]).join(" ")}</div><button class="primary" onclick="showMemoryChoices()">I’m ready</button>`}
+function showMemoryChoices(){$("playbox").innerHTML=`<h2>Round ${round}/5</h2><p class="hint">Tap the colours in the same order</p><div class="choices">${colors.map((c,i)=>`<button class="choice" onclick="memoryPick(${i})">${c[0]}</button>`).join("")}</div><p id="feedback" class="hint">Sequence length: ${sequence.length}</p>`}
+function memoryPick(i){if(locked)return;playerSeq.push(i);let n=playerSeq.length;if(playerSeq[n-1]!==sequence[n-1]){ $("feedback").textContent="Not quite — let’s try another round.";score=Math.max(0,score-2);setTimeout(memoryNext,700);return}if(n===sequence.length){score+=10+round*2;$("feedback").textContent="Perfect! +"+(10+round*2)+" points";setTimeout(memoryNext,700)}else $("feedback").textContent=`${n}/${sequence.length} correct`}
+function startMath(){mode="math";score=0;round=0;locked=false;showPlay("➕ Math Sprint","Answer 8 quick questions. You’ve got this!");mathNext()}
+function mathNext(){if(round>=8){finish();return}round++;let a=2+Math.floor(Math.random()*18),b=1+Math.floor(Math.random()*15),op=Math.random()<.5?"+":"−";answer=op==="+"?a+b:a-b;$("playbox").innerHTML=`<h2>Question ${round}/8</h2><p class="hint">What is the answer?</p><div class="big">${a} ${op} ${b} = ?</div><input class="answer" id="mathInput" type="number" inputmode="numeric" placeholder="Your answer"><button class="primary" onclick="checkMath()">Submit</button><p id="feedback" class="hint"></p>`;$("mathInput").focus()}
+function checkMath(){let v=Number($("mathInput").value);if($("mathInput").value==="")return;if(v===answer){score+=10;$("feedback").textContent="Correct! +10 points"}else $("feedback").textContent="Good try! The answer was "+answer;setTimeout(mathNext,650)}
+function startFocus(){mode="focus";score=0;round=0;locked=false;showPlay("🎯 Focus Finder","Tap the number that appears most often.");focusNext()}
+function focusNext(){if(round>=8){finish();return}round++;let targetNum=1+Math.floor(Math.random()*5),arr=Array.from({length:9},()=>1+Math.floor(Math.random()*5));arr[Math.floor(Math.random()*9)]=targetNum;arr[Math.floor(Math.random()*9)]=targetNum;let counts={};arr.forEach(x=>counts[x]=(counts[x]||0)+1);target=Number(Object.keys(counts).sort((a,b)=>counts[b]-counts[a])[0]);$("playbox").innerHTML=`<h2>Round ${round}/8</h2><p class="hint">Which number appears most often?</p><div class="choices">${arr.map((n,i)=>`<div class="choice" style="cursor:default">${n}</div>`).join("")}</div><div class="row">${[1,2,3,4,5].map(n=>`<button class="choice" onclick="focusPick(${n})">${n}</button>`).join("")}</div><p id="feedback" class="hint"></p>`}
+function focusPick(n){if(n===target){score+=10;$("feedback").textContent="Correct! +10 points"}else $("feedback").textContent="Nice try!";document.querySelectorAll("#playbox .row button").forEach(b=>b.disabled=true);setTimeout(focusNext,650)}
+update();
+if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}))}
+</script>
+</body></html>
